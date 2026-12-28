@@ -15,7 +15,7 @@ from sliced_art.art_shuffler import ArtShuffler
 from sliced_art.clickable_pixmap_item import ClickablePixmapItem
 from sliced_art.main_window import Ui_MainWindow
 from sliced_art.selection_grid import SelectionGrid
-from sliced_art.word_shuffler import WordShuffler
+from sliced_art.word_shuffler import WordShuffler, rare_letter_summary
 from sliced_art.word_stripper import WordStripper
 
 QCoreApplication.setOrganizationDomain("donkirkby.github.io")
@@ -49,7 +49,11 @@ class MainWindow(QMainWindow):
 
         self.word_layout = QGridLayout(self.ui.word_content)
         self.ui.word_scroll.setWidgetResizable(True)
+        self.word_fields: typing.Dict[str, QLineEdit] = {}
         self.word_labels: typing.Dict[str, QLabel] = {}
+        self.rare_letters_label = QLabel()
+        self.rare_letters_label.setWordWrap(True)
+        self.ui.words.layout().addWidget(self.rare_letters_label, 1, 0)
         self.word_shuffler = WordShuffler([])
 
         self.clues = None
@@ -100,10 +104,12 @@ class MainWindow(QMainWindow):
                 self.word_shuffler.make_display(letter))
             self.settings.setValue(f'word_{letter}', self.word_shuffler[letter])
         if self.dirty_letters:
+            self.update_rare_letters()
             self.clues = self.word_shuffler.make_clues()
-            self.art_shuffler.clues = dict(self.clues)
             self.dirty_letters.clear()
-            self.on_selection_moved()
+            if self.art_shuffler is not None:
+                self.art_shuffler.clues = dict(self.clues)
+                self.on_selection_moved()
 
         if self.pixmap is not None:
             x, y, width, height = self.get_selected_fraction()
@@ -134,6 +140,7 @@ class MainWindow(QMainWindow):
         while self.word_layout.count():
             layout_item = self.word_layout.takeAt(0)
             layout_item.widget().deleteLater()
+        self.word_fields.clear()
         self.word_labels.clear()
 
         self.row_clues.clear()
@@ -147,7 +154,6 @@ class MainWindow(QMainWindow):
         letters = [chr(65+i) for i in range(word_count)]
         if self.word_shuffler.needs_blank:
             letters.insert(0, '')
-        word_fields = {}
         for i, letter in enumerate(letters):
             word_field = QLineEdit()
             self.word_layout.addWidget(word_field, i, 0)
@@ -157,12 +163,19 @@ class MainWindow(QMainWindow):
             word_label = QLabel()
             self.word_layout.addWidget(word_label, i, 1)
             self.word_labels[letter] = word_label
-            word_fields[letter] = word_field
+            self.word_fields[letter] = word_field
         for i, letter in enumerate(letters):
             word = self.settings.value(f'word_{letter}', '')
             self.word_shuffler[letter] = word
             self.dirty_letters.add(letter)
-            word_fields[letter].setText(word)
+            self.word_fields[letter].setText(word)
+        self.update_rare_letters()
+
+    def update_rare_letters(self):
+        words = (field.text() for field in self.word_fields.values())
+        summary = rare_letter_summary(words)
+        self.rare_letters_label.setText(summary)
+        self.rare_letters_label.setVisible(bool(summary))
 
     def on_options_changed(self, *_):
         self.timer.start()

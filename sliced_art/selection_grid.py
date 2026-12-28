@@ -38,8 +38,8 @@ class SelectionGrid(QGraphicsRectItem):
         self.mouse_press_pos = None
         self.mouse_press_rect = None
         self.setAcceptHoverEvents(True)
-        self.setFlag(self.ItemIsMovable, True)
-        self.setFlag(self.ItemIsSelectable, True)
+        self.setFlag(self.GraphicsItemFlag.ItemIsMovable, True)
+        self.setFlag(self.GraphicsItemFlag.ItemIsSelectable, True)
         self.row_count, self.column_count = row_count, column_count
 
         # Callback method for when this is moved.
