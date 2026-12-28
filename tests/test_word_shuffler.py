@@ -1,7 +1,7 @@
 from io import StringIO
 
 import sliced_art.word_shuffler
-from sliced_art.word_shuffler import WordShuffler
+from sliced_art.word_shuffler import WordShuffler, rare_letter_summary
 
 
 def mock_shuffle(items: list):
@@ -247,3 +247,19 @@ def test_make_clues(monkeypatch):
     clues = word_shuffler.make_clues()
 
     assert clues == expected_clues
+
+
+def test_rare_letters_count_each_clue_once():
+    words = ['PePper!', 'reef', 'fern']
+    assert rare_letter_summary(words) == (
+        'Rarest letters (1 clue each) — N, P')
+
+
+def test_rare_letters_tied_above_one():
+    words = ['poppy', 'pot', 'toy']
+    assert rare_letter_summary(words) == (
+        'Rarest letters (2 clues each) — P, T, Y')
+
+
+def test_rare_letters_ignore_empty_clues():
+    assert rare_letter_summary(['', ' - ']) == ''
