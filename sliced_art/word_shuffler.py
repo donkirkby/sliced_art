@@ -1,6 +1,6 @@
 import re
 import typing
-from collections import defaultdict
+from collections import Counter, defaultdict
 from random import shuffle
 
 
@@ -17,6 +17,20 @@ def clean_word(word: str, force_lower: bool = True):
     if force_lower:
         stripped = stripped.lower()
     return stripped
+
+
+def rare_letter_summary(words: typing.Iterable[str]) -> str:
+    """Show the letters found in the fewest clues, counting each clue once."""
+    counts = Counter(letter for word in words
+                     for letter in set(word.upper()) if letter.isalpha())
+    if not counts:
+        return ''
+
+    minimum = min(counts.values())
+    letters = sorted(letter for letter, count in counts.items()
+                     if count == minimum)
+    unit = 'clue' if minimum == 1 else 'clues'
+    return f'Rarest letters ({minimum} {unit} each) — {", ".join(letters)}'
 
 
 class WordShuffler:
